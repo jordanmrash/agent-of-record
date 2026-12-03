@@ -6,6 +6,11 @@ entry summarizes a release.
 
 ## Unreleased
 
+- **The published lessons corpus is current with the operating copy.** `CoworkConfig/cowork-memory/cowork-lessons.md`
+  goes from 120 to 188 entries, the operating corpus as of 2026-12-03, neutralised for publication as before
+  and, new in this sync, with tunnel addresses, tunnel and app identifiers and GUIDs replaced by placeholders. Every
+  generated surface is regenerated from it in the same change (LESSON-DIGEST: 152 rules from 188 entries).
+
 - **The MCP Registry entry lives in the repository, and CI publishes it.** `server.json` at the
   root is the registry entry for the executor bundle, `io.github.jordanmrash/aor-batch-exec`: the
   v0.3.5 asset URL and its SHA-256, written by `build_mcpb.py --server-json` on the release.
