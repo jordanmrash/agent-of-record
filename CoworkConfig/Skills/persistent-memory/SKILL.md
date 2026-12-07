@@ -101,7 +101,7 @@ working in this area: `memory-tiering-pointer-vs-deep`.
 - **Write path (revised 2026-09-14):** write the file where the corpus lives on this
   machine, through whichever file tool the host gives you. Under Copilot Cowork on Windows
   that is the filesystem bridge at the OneDrive path,
-  `%USERPROFILE%\OneDrive\Documents\Cowork\cowork-memory\<slug>.md`; under Claude Cowork
+  `C:\Users\YOURUSER\OneDrive\Documents\Cowork\cowork-memory\<slug>.md`; under Claude Cowork
   it is the connected folder's own file tools, at `<config root>/cowork-memory/<slug>.md`
   - the in-repo `CoworkConfig/cowork-memory/` unless `COWORK_CONFIG_ROOT` moved it, on a
   Mac typically under `~/agent-of-record`. A local write is seen by the repo sync in the

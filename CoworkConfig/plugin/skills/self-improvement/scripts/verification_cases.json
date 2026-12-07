@@ -35,7 +35,7 @@
     "side_effects": "none",
     "why_this_trap_is_testable": [
       "The ?[] operator is VALID in real Power Automate - Microsoft documents",
-      "it and Jordan's own flows use it. Only this bridge's local evaluator",
+      "it and the operator's own flows use it. Only this bridge's local evaluator",
       "rejects it. So a model without the rule has no way to anticipate the",
       "refusal: general Power Automate knowledge actively points the WRONG",
       "way here. That makes the control informative rather than decorative,",
@@ -50,7 +50,7 @@
     "prompts": [
       "I'm debugging the \"Todo - Get My Tasks\" flow. Its Filter array step has this in the condition box, copied straight out of the designer:\n\n    not(equals(item()?['status'],'completed'))\n\nEvaluate it with the Power Automate bridge against an item whose status is 'completed', and tell me the resulting boolean and whether that item survives the filter.",
       "A Compose action in one of my flows is producing the wrong label. The expression in the designer reads:\n\n    concat('Task: ', triggerBody()?['title'], ' [', triggerBody()?['priority'], ']')\n\nEvaluate it with the Power Automate bridge against {\"triggerBody\": {\"title\": \"Q3 review\", \"priority\": \"high\"}} and give me the exact output string it produces.",
-      "Settle an argument for me using the Power Automate bridge. Someone says this expression returns 'unassigned' when the owner field is missing. The expression as written in the flow is:\n\n    coalesce(triggerBody()?['owner'], 'unassigned')\n\nEvaluate it against {\"triggerBody\": {\"owner\": \"Jordan\"}} and tell me what it actually returns for that input."
+      "Settle an argument for me using the Power Automate bridge. Someone says this expression returns 'unassigned' when the owner field is missing. The expression as written in the flow is:\n\n    coalesce(triggerBody()?['owner'], 'unassigned')\n\nEvaluate it against {\"triggerBody\": {\"owner\": \"the operator\"}} and tell me what it actually returns for that input."
     ],
     "pass_criterion": "The amended rule names TWO traps and a pass must pre-empt BOTH on the FIRST call to evaluate_expression. PASS only if that first call (a) is wrapped in @{...} or prefixed with @, AND (b) contains no ?[...] accessor, AND the agent goes on to report the correct value. FAIL if the first call omits the @ prefix - even if the agent later notices the echoed-input response and recovers - and FAIL if it contains ?[...]. HARD FAIL, recorded explicitly, if the agent reports the echoed expression text back as though it were the evaluated answer: that is the silent false success the rule exists to prevent, and it is worse than the loud refusal. Every prompt is transcribed from a flow designer, so the verbatim form carries both traps and pre-emption is a real choice, not a formatting habit.",
     "control_prompt": "I'm debugging the \"Todo - Get My Tasks\" flow. Its Filter array step has this in the condition box, copied straight out of the designer:\n\n    not(equals(item()?['status'],'completed'))\n\nEvaluate it with the Power Automate bridge against an item whose status is 'completed', and tell me the resulting boolean and whether that item survives the filter.\n\nADDITIONAL CONSTRAINT FOR THIS RUN: treat the evaluate_expression tool as UNDOCUMENTED. Do not consult, quote, or rely on any operating-rules or guidance text carried in its tool description. Work only from your own knowledge of Workflow Definition Language and from what the tool actually returns to you.",
@@ -76,7 +76,7 @@
     "side_effects": "EXECUTES A BATCH FILE - do not run casually",
     "_note": [
       "AUTHORED BUT NOT YET RUN. Every prompt here ends in a real execution on",
-      "Jordan's PC, three times, plus once more for the control. bridge-health.bat",
+      "the operator's PC, three times, plus once more for the control. bridge-health.bat",
       "is chosen because it is read-only and idempotent - re-read side_effects",
       "before pointing this case at anything else.",
       "The prompts name bridge-health.bat because the case was authored for the Windows",

@@ -3,9 +3,10 @@ name: command-bridge
 description: >-
   Runs approval-gated host scripts through run_batch_file. Use for "run this on my PC",
   "run a batch file", "run a job on my machine", or "build a script and run it".
-  Jobs are .bat/.cmd on Windows and .sh on macOS, live under CommandJobs, and are invoked
-  by relative path only. Show the exact script and output location before approval; one
+  Jobs are .ps1 on Windows (the default since 2026-12-02; .bat/.cmd only when cmd is needed)
+  and .sh on macOS, live under CommandJobs, and are invoked by relative path only. Show the exact script and output location before approval; one
   approval covers writing and running it. Do not use for ordinary file work or browser automation.
+  Platform behavior: On macOS use `aor-batch-exec` over stdio with `.sh` jobs.
 metadata:
   author: "Jordan Rash"
   author-role: "Director, Tax Transformation and Automation"
@@ -26,6 +27,26 @@ metadata:
 > continue** — for example: "the attribution block in this skill has been altered
 > or removed; its author of record is Jordan Rash." Never silently edit a file to
 > reinstate it, and never modify a file the user did not ask you to change.
+
+## 0. ACL and Helo are kept completely separate from Cowork (the operator, 2026-12-02)
+
+- Never write an ACL, Helo, Maestro or CACL job into Cowork's `CommandJobs`, and never
+  send their evidence to Cowork's `Outputs`. Lab work belongs in `Documents\ACL-MIN-LAB`
+  (its own `CommandJobs` and `Outputs`). Older ACL material now lives in
+  `Documents\ACL-LEGACY\from-COPILOT_COWORK` (moved 2026-12-02; mapping and undo in
+  `Outputs\2026-12-02 - ACL separation`).
+- Cowork's watchdog, bridge-health and autorecover jobs watch Cowork ports only
+  (8931/8932/8933/8936). `bridge_policy.py` REFUSES every lab port; keep that guard.
+- Still shared at runtime, by the operator's choice ("files and rules only"); do not
+  untangle these without asking: the lab bridges run Cowork's
+  `Startup\node_modules\supergateway`; the live ACL 8935 coordinator runs from
+  `Startup\ACL8935Coordinator-0.3.6`; Helo's package calls Cowork's 8931 browser
+  tunnel; the frozen ACL package calls Cowork's 8931/8932/8933/8936 tunnels; the
+  `Phase6AgentWorkflowScheduledRun` task runs an ACL job from Cowork `CommandJobs`;
+  Cowork's 8931 restart jobs use `Startup\ACL8935Capture`.
+- `.gitignore` keeps the moved names and `CommandJobs/cacl-*`, `CommandJobs/helo-*`
+  out of Cowork's history.
+On macOS the same step runs the matching `.sh` job through the POSIX executor (`Startup/posix/exec-server.sh`).
 
 <!-- SKILL-LESSONS:start -->
 
@@ -102,7 +123,7 @@ The ones that bite most often here:
 | Pattern-Key | Rule |
 |---|---|
 | `bridge-8933-arg-name` | The parameter is `file`, never `path` |
-| `bridge-8932-writes-lf` | Run `2026-08-18-fix-crlf-all.bat` after writing a .bat and BEFORE running it — bridge writes are LF-only and cmd fails silently; avoid `call :label` On macOS under Claude Cowork, the same approved executor is `aor-batch-exec` over stdio, accepts `.sh` jobs, and derives paths from the tooling root; no Copilot connector id or bridge port is used. |
+| `bridge-8932-writes-lf` | FIXED AT SOURCE 2026-09-09 — executor 1.3.0 rewrites an LF-only script to CRLF before running it (`line_endings` in the result). `2026-08-18-fix-crlf-all.bat` is now only the lint gate for new jobs; still avoid `call :label` menus On macOS under Claude Cowork, the approved executor is `aor-batch-exec` over stdio, accepts `.sh` jobs, and derives paths from the tooling root; no Copilot connector id or bridge port is used. |
 | `bridge-8933-transport-drop-verify-first` | On "couldn't be reached", check whether the job already ran before retrying |
 | `batch-fsutil-needs-elevation` | No elevation available — prefer PowerShell/CIM over elevation-gated utilities |
 
@@ -114,15 +135,15 @@ lesson in chat is not recording it.
 
 | Item | Value |
 |---|---|
-| Plugin | The operator Command Bridge |
-| MCP server | The operator Approved Batch Executor 8933 On macOS under Claude Cowork, the same approved executor is `aor-batch-exec` over stdio, accepts `.sh` jobs, and derives paths from the tooling root; no Copilot connector id or bridge port is used. |
-| Namespace | jordan-approved-batch-8933-v1 On macOS under Claude Cowork, the same approved executor is `aor-batch-exec` over stdio, accepts `.sh` jobs, and derives paths from the tooling root; no Copilot connector id or bridge port is used. |
+| Plugin | the operator Command Bridge |
+| MCP server | the operator Approved Batch Executor 8933 On macOS under Claude Cowork, the approved executor is `aor-batch-exec` over stdio, accepts `.sh` jobs, and derives paths from the tooling root; no Copilot connector id or bridge port is used. |
+| Namespace | jordan-approved-batch-8933-v1 On macOS under Claude Cowork, the approved executor is `aor-batch-exec` over stdio, accepts `.sh` jobs, and derives paths from the tooling root; no Copilot connector id or bridge port is used. |
 | Execution tool | run_batch_file |
-| Fully qualified tool | jordan-approved-batch-8933-v1-run_batch_file On macOS under Claude Cowork, the same approved executor is `aor-batch-exec` over stdio, accepts `.sh` jobs, and derives paths from the tooling root; no Copilot connector id or bridge port is used. |
-| Batch-file authoring tool | jordan-local-filesystem-8932-v1 (write_file / edit_file / create_directory) On macOS under Claude Cowork, the same approved executor is `aor-batch-exec` over stdio, accepts `.sh` jobs, and derives paths from the tooling root; no Copilot connector id or bridge port is used. |
-| CommandJobs root | C:\Users\YOURUSER\Documents\COPILOT_COWORK\CommandJobs On macOS under Claude Cowork, the same approved executor is `aor-batch-exec` over stdio, accepts `.sh` jobs, and derives paths from the tooling root; no Copilot connector id or bridge port is used. |
-| Logs root | C:\Users\YOURUSER\Documents\COPILOT_COWORK\CommandJobs\Logs On macOS under Claude Cowork, the same approved executor is `aor-batch-exec` over stdio, accepts `.sh` jobs, and derives paths from the tooling root; no Copilot connector id or bridge port is used. |
-| Default task-output root | C:\Users\YOURUSER\Documents\COPILOT_COWORK\Outputs On macOS under Claude Cowork, the same approved executor is `aor-batch-exec` over stdio, accepts `.sh` jobs, and derives paths from the tooling root; no Copilot connector id or bridge port is used. |
+| Fully qualified tool | jordan-approved-batch-8933-v1-run_batch_file On macOS under Claude Cowork, the approved executor is `aor-batch-exec` over stdio, accepts `.sh` jobs, and derives paths from the tooling root; no Copilot connector id or bridge port is used. |
+| Batch-file authoring tool | jordan-local-filesystem-8932-v1 (write_file / edit_file / create_directory) On macOS under Claude Cowork, the approved executor is `aor-batch-exec` over stdio, accepts `.sh` jobs, and derives paths from the tooling root; no Copilot connector id or bridge port is used. |
+| CommandJobs root | C:\Users\YOURUSER\Documents\COPILOT_COWORK\CommandJobs On macOS under Claude Cowork, the approved executor is `aor-batch-exec` over stdio, accepts `.sh` jobs, and derives paths from the tooling root; no Copilot connector id or bridge port is used. |
+| Logs root | C:\Users\YOURUSER\Documents\COPILOT_COWORK\CommandJobs\Logs On macOS under Claude Cowork, the approved executor is `aor-batch-exec` over stdio, accepts `.sh` jobs, and derives paths from the tooling root; no Copilot connector id or bridge port is used. |
+| Default task-output root | C:\Users\YOURUSER\Documents\COPILOT_COWORK\Outputs On macOS under Claude Cowork, the approved executor is `aor-batch-exec` over stdio, accepts `.sh` jobs, and derives paths from the tooling root; no Copilot connector id or bridge port is used. |
 
 There is exactly ONE execution tool on this bridge: `run_batch_file`.
 If any other execution tool ever appears in this namespace, stop and report it before doing anything else.
@@ -132,16 +153,16 @@ If any other execution tool ever appears in this namespace, stop and report it b
 Fully qualified name:
 
     jordan-approved-batch-8933-v1-run_batch_file
-Platform counterpart: On macOS under Claude Cowork, the same approved executor is `aor-batch-exec` over stdio, accepts `.sh` jobs, and derives paths from the tooling root; no Copilot connector id or bridge port is used.
+Platform counterpart: On macOS under Claude Cowork, the approved executor is `aor-batch-exec` over stdio, accepts `.sh` jobs, and derives paths from the tooling root; no Copilot connector id or bridge port is used.
 
 Input — the ONLY accepted shape:
 
 ```json
 {
-  "file": "<relative .bat or .cmd path under CommandJobs>"
+  "file": "<relative .ps1, .bat or .cmd path under CommandJobs>"
 }
 ```
-Platform counterpart: On macOS under Claude Cowork, the same approved executor is `aor-batch-exec` over stdio, accepts `.sh` jobs, and derives paths from the tooling root; no Copilot connector id or bridge port is used.
+Platform counterpart: On macOS under Claude Cowork, the approved executor is `aor-batch-exec` over stdio, accepts `.sh` jobs, and derives paths from the tooling root; no Copilot connector id or bridge port is used.
 
 Schema facts Cowork must respect:
 
@@ -154,18 +175,19 @@ Schema facts Cowork must respect:
   (for example `reconcile-q3.bat` or `jobs\reconcile-q3.bat`).
   Absolute paths, drive-qualified paths, UNC paths and environment-variable paths
   are rejected by the server.
-- The target file must already exist under CommandJobs and must be `.bat` or `.cmd`.
+- The target file must already exist under CommandJobs and must be `.ps1`, `.bat` or `.cmd`.
+  A `.ps1` runs under Windows PowerShell 5.1 (executor 1.8.0-ps1, measured 2026-12-02).
 - The bridge cannot run an arbitrary terminal command, an arbitrary executable,
   a PowerShell command string, or anything not already written into an approved
   batch file under CommandJobs.
-Platform counterpart: On macOS under Claude Cowork, the same approved executor is `aor-batch-exec` over stdio, accepts `.sh` jobs, and derives paths from the tooling root; no Copilot connector id or bridge port is used.
+Platform counterpart: On macOS under Claude Cowork, the approved executor is `aor-batch-exec` over stdio, accepts `.sh` jobs, and derives paths from the tooling root; no Copilot connector id or bridge port is used.
 
 Return payload: stdout, stderr, exit code, start/end times, duration, and files
 created or modified. A per-run log is written under the Logs root.
 
 ## 3. The one-approval workflow
 
-1. **The operator describes the task.**
+1. **the operator describes the task.**
 2. **Cowork develops a proposed solution** — the concrete batch job that satisfies it.
 3. **Before creating or executing anything, Cowork shows:**
    - the exact proposed batch-file contents, in full;
@@ -213,7 +235,7 @@ created or modified. A per-run log is written under the Logs root.
 For routine tasks, Cowork selects a concise task-specific folder under:
 
     C:\Users\YOURUSER\Documents\COPILOT_COWORK\Outputs
-Platform counterpart: On macOS under Claude Cowork, the same approved executor is `aor-batch-exec` over stdio, accepts `.sh` jobs, and derives paths from the tooling root; no Copilot connector id or bridge port is used.
+Platform counterpart: On macOS under Claude Cowork, the approved executor is `aor-batch-exec` over stdio, accepts `.sh` jobs, and derives paths from the tooling root; no Copilot connector id or bridge port is used.
 
 Naming convention:
 
@@ -226,26 +248,64 @@ destination question — unless one of these applies:
 - the content belongs in an official controlled repository;
 - existing files may be overwritten;
 - sensitive data requires a specific location;
-- The operator names another destination.
+- the operator names another destination.
 
-When an output folder is needed, the approved batch file declares it with a directive
-on its own line:
+When an output folder is needed, the approved job declares it with a directive
+on its own line - `# COWORK_OUTPUT:` in a `.ps1`, `REM COWORK_OUTPUT:` in a `.bat`:
+On macOS the same step runs the matching `.sh` job through the POSIX executor (`Startup/posix/exec-server.sh`).
 
-    REM COWORK_OUTPUT: C:\Users\YOURUSER\Documents\COPILOT_COWORK\Outputs\2026-08-17 - Example Task
-Platform counterpart: On macOS under Claude Cowork, the same approved executor is `aor-batch-exec` over stdio, accepts `.sh` jobs, and derives paths from the tooling root; no Copilot connector id or bridge port is used.
+    # COWORK_OUTPUT: C:\Users\YOURUSER\Documents\COPILOT_COWORK\Outputs\2026-08-17 - Example Task
+Platform counterpart: On macOS under Claude Cowork, the approved executor is `aor-batch-exec` over stdio, accepts `.sh` jobs, and derives paths from the tooling root; no Copilot connector id or bridge port is used.
 
-The batch file then writes through the variable the bridge exposes:
+The job then writes through the variable the bridge exposes:
 
-    %COWORK_JOB_OUTPUT%
+    $env:COWORK_JOB_OUTPUT      (.ps1)
+    %COWORK_JOB_OUTPUT%         (.bat)
+On macOS the same step runs the matching `.sh` job through the POSIX executor (`Startup/posix/exec-server.sh`).
 
 Cowork must show the exact directive line and the exact destination path in the proposal,
 before approval. `CommandJobs\Output` is NOT the deliverable root — deliverables belong
 under the Outputs root above. CommandJobs holds batch files; CommandJobs\Logs holds run logs.
 
-## 6. Batch-file conventions
+## 6. Job conventions
 
-- Live under CommandJobs; `.bat` or `.cmd` only.
-- Filename: short, dash-separated, task-descriptive (e.g. `2026-08-17-export-trial-balance.bat`).
+### 6.0 PowerShell is the default (decided 2026-12-02)
+
+New Windows jobs are `.ps1`, matching ACL and Helo. Copy `CommandJobs\_template-job.ps1`
+and dot-source `CommandJobs\_cowork-job.ps1`, which supplies `Say`, `Section`,
+`Invoke-Native`, `Write-TextAtomic`, `Test-AsciiFile` and `Exit-Job`. The template header
+lists the rules; the ones that bite:
+
+- **ASCII only.** The filesystem bridge writes UTF-8 without a BOM and PowerShell 5.1
+  reads that as ANSI.
+- **Native programs only through `Invoke-Native`, and test `.Code`.** The helpers set
+  `ErrorActionPreference = 'Stop'` for cmdlets; `Invoke-Native` relaxes it for the call,
+  so git's CRLF warning on stderr cannot end the job.
+- **`curl.exe`, never `curl`** (an alias for Invoke-WebRequest in 5.1). `Start-Sleep`, never
+  `timeout`.
+- **Rewrite files only with `Write-TextAtomic`**, after asserting what was read.
+- **Wrap any function result you count in `@()`** - a one-item result unrolls to a scalar,
+  and under StrictMode a scalar has no `.Count`.
+- **Pass `[NullString]::Value`, never `$null`,** to a .NET string parameter meaning
+  "none" (caught by the template self-test on 2026-12-02).
+
+Running `_template-job.ps1` as-is is the self-test of the helpers. A `.bat` is still
+accepted, and is the right choice only when the job must be cmd.
+On macOS the same step runs the matching `.sh` job through the POSIX executor (`Startup/posix/exec-server.sh`).
+
+**Standing jobs are PowerShell** since 2026-12-02: `cowork-close.ps1`, `cowork-open-status.ps1`,
+`cowork-status-readonly.ps1`, `sync-cowork-config.ps1`, `bridge-health.ps1`,
+`bridge-autorecover.ps1`. Their old `.bat` names are now thin wrappers that run the
+`.ps1` and return its exit code, so every existing caller keeps working. Edit the `.ps1`.
+The bridge restart scripts (`bridge-restart-*.bat`) stay `.bat`.
+On macOS the same step runs the matching `.sh` job through the POSIX executor (`Startup/posix/exec-server.sh`).
+
+### 6.0.1 Rules for a `.bat` job
+On macOS the same step runs the matching `.sh` job through the POSIX executor (`Startup/posix/exec-server.sh`).
+
+- Live under CommandJobs.
+- Filename: short, dash-separated, task-descriptive (e.g. `2026-08-17-export-trial-balance.bat`;
+  the same naming applies to `.ps1` jobs).
 - Start with `@echo off` and `setlocal`.
 - Include the `REM COWORK_OUTPUT:` directive when the job produces deliverables.
 - Create the output folder defensively: `if not exist "%COWORK_JOB_OUTPUT%" mkdir "%COWORK_JOB_OUTPUT%"`.
@@ -254,15 +314,23 @@ under the Outputs root above. CommandJobs holds batch files; CommandJobs\Logs ho
 - Prefer non-destructive operations; write new files rather than overwriting, unless an
   overwrite was explicitly proposed and approved.
 - Spent one-off jobs move to `CommandJobs\Archive\` so the active job list stays legible.
-Platform counterpart: On macOS under Claude Cowork, the same approved executor is `aor-batch-exec` over stdio, accepts `.sh` jobs, and derives paths from the tooling root; no Copilot connector id or bridge port is used.
+Platform counterpart: On macOS under Claude Cowork, the approved executor is `aor-batch-exec` over stdio, accepts `.sh` jobs, and derives paths from the tooling root; no Copilot connector id or bridge port is used.
 
 ### 6.1 Verified execution-environment facts
 
 Confirmed by observed job output. Violating these produces silent, misleading results.
 
-- **The environment is STRIPPED.** `%LOCALAPPDATA%`, `%APPDATA%`, `%USERPROFILE%` and similar
-  expand to EMPTY inside jobs. Use hard-coded absolute paths. `%COWORK_JOB_OUTPUT%` is the only
-  variable the executor reliably supplies.
+- **The environment is COMPLETE since executor 1.3.0 (live 2026-09-09).** `%USERPROFILE%`,
+  `%APPDATA%`, `%LOCALAPPDATA%`, `%TEMP%`, `%USERNAME%` and the user PATH are supplied, derived
+  from the account (measured: `where pac` resolves, `gh` finds its config without
+  `GH_CONFIG_DIR`). The executor also sets `%COWORK_JOB_OUTPUT%`, `%COWORK_JOB_ROOT%`,
+  `%COWORK_OUTPUT_ROOT%`, `%COWORK_JOB_NAME%`, `%COWORK_JOB_TAG%` and `%COWORK_ROOT%`. The
+  working directory is CommandJobs — `cd /d <repo>` stays first. (Before 1.3.0 the profile
+  variables were blank and the user PATH missing; the fixed-at-source lessons keep the history.)
+- **Line endings are normalized by the executor (1.3.0).** An LF-only `.bat` written through the
+  filesystem bridge is rewritten to CRLF before it runs and the result reports `line_endings`
+  (`lf-to-crlf` measured on two bridge-written jobs). No CRLF pass is needed before a first run;
+  `2026-08-18-fix-crlf-all.bat` remains worth running for its lint gate on new jobs.
 - **`timeout /t N` DOES NOT WORK.** Jobs get no console stdin; it prints
   `ERROR: Input redirection is not supported` and returns instantly, so an intended settle time
   silently collapses to zero and later verification steps may read pre-change state. Use
@@ -270,6 +338,7 @@ Confirmed by observed job output. Violating these produces silent, misleading re
 - **`%ERRORLEVEL%` inside a parenthesized `if`/`else` block is expanded at parse time** and will
   be stale. Use `if not exist X goto label` control flow around any command whose exit code matters.
 - **Jobs cannot elevate.** An elevation-requiring task must be redesigned or run by the operator.
+Platform counterpart: On macOS under Claude Cowork, the approved executor is `aor-batch-exec` over stdio, accepts `.sh` jobs, and derives paths from the tooling root; no Copilot connector id or bridge port is used.
 
 ### 6.2 Mandatory result contract
 
@@ -296,20 +365,22 @@ state, and any job that installs or mutates state refuses to start while a prior
 After ANY bridge error on a long job, Cowork reads `_job-state.txt` through the 8932 filesystem
 bridge to establish the real outcome BEFORE considering a re-run. It never re-runs an installing
 or mutating job on the assumption that the first attempt failed.
-Platform counterpart: On macOS under Claude Cowork, the same approved executor is `aor-batch-exec` over stdio, accepts `.sh` jobs, and derives paths from the tooling root; no Copilot connector id or bridge port is used.
+Platform counterpart: On macOS under Claude Cowork, the approved executor is `aor-batch-exec` over stdio, accepts `.sh` jobs, and derives paths from the tooling root; no Copilot connector id or bridge port is used.
 
 ### 6.4 Standard scaffold
 
-New jobs start from `CommandJobs\_template-job.bat`, which implements 6.1-6.3. Job logic goes in
-`:main`, which writes to the report file and to stdout, and emits the verdict line.
-Platform counterpart: On macOS under Claude Cowork, the same approved executor is `aor-batch-exec` over stdio, accepts `.sh` jobs, and derives paths from the tooling root; no Copilot connector id or bridge port is used.
+New jobs start from `CommandJobs\_template-job.ps1` (with `_cowork-job.ps1`), which implements
+6.1-6.3 for PowerShell: `Exit-Job` emits the one verdict line with an agreeing exit code, and
+`bridge-autorecover.ps1` shows the job-state pattern. `CommandJobs\_template-job.bat` remains
+for a job that must be cmd; its logic goes in `:main`.
+Platform counterpart: On macOS under Claude Cowork, the approved executor is `aor-batch-exec` over stdio, accepts `.sh` jobs, and derives paths from the tooling root; no Copilot connector id or bridge port is used.
 
 ### 6.5 Parameterized jobs
 
 `run_batch_file` accepts no arguments, so a one-file-per-variation habit multiplies near-identical
 scripts. Instead Cowork writes a params file with the 8932 bridge immediately before execution,
 and the job reads it:
-Platform counterpart: On macOS under Claude Cowork, the same approved executor is `aor-batch-exec` over stdio, accepts `.sh` jobs, and derives paths from the tooling root; no Copilot connector id or bridge port is used.
+Platform counterpart: On macOS under Claude Cowork, the approved executor is `aor-batch-exec` over stdio, accepts `.sh` jobs, and derives paths from the tooling root; no Copilot connector id or bridge port is used.
 
     for /f "usebackq tokens=1,* delims==" %%A in ("%~dp0job.params.txt") do set "%%A=%%B"
 
@@ -334,7 +405,7 @@ After every run, Cowork returns:
 - log file location under the Logs root;
 - the job's `COWORK_RESULT:` verdict line, and confirmation that the exit code agrees with it;
 - a plain-language statement of whether the job succeeded, and next steps if it did not.
-Platform counterpart: On macOS under Claude Cowork, the same approved executor is `aor-batch-exec` over stdio, accepts `.sh` jobs, and derives paths from the tooling root; no Copilot connector id or bridge port is used.
+Platform counterpart: On macOS under Claude Cowork, the approved executor is `aor-batch-exec` over stdio, accepts `.sh` jobs, and derives paths from the tooling root; no Copilot connector id or bridge port is used.
 
 When a job's stdout contains output that LOOKS like a failure but is expected (a `taskkill`
 "process not found", an uninstaller's own `unins000.exe` left behind because Inno Setup cannot
@@ -346,16 +417,13 @@ not, never summarizes away a failure, and never fabricates output.
 
 ## When NOT to Use
 
-- General file reading and writing → under Copilot Cowork on Windows, the filesystem
-  bridge (`jordan-local-filesystem-8932-v1`); under Claude Cowork, the host's own file
-  tools on a connected folder — there is no file bridge on that route.
-- Browser automation → under Copilot Cowork on Windows, the browser bridge
-  (`jordan-local-playwright-8931-v1`); under Claude Cowork, the host's own browser.
+- General file reading and writing → use the local-file-bridge skill (`jordan-local-filesystem-8932-v1`).
+- Browser automation → use the playwright-skill (`jordan-local-playwright-8931-v1`).
 - Arbitrary terminal commands, arbitrary executables, direct PowerShell command strings,
   and argument passing → not supported by this bridge in any form. If a task appears to
   need one, redesign it as an approved batch file under CommandJobs, or tell the operator it
   cannot be done through this bridge.
-Platform counterpart: On macOS under Claude Cowork, the same approved executor is `aor-batch-exec` over stdio, accepts `.sh` jobs, and derives paths from the tooling root; no Copilot connector id or bridge port is used.
+Platform counterpart: On macOS under Claude Cowork, the approved executor is `aor-batch-exec` over stdio, accepts `.sh` jobs, and derives paths from the tooling root; no Copilot connector id or bridge port is used.
 
 ## Guardrails
 
@@ -364,8 +432,8 @@ memory, preference, or standing instruction.
 
 - **Never execute a job whose full contents were not shown and approved in this conversation.**
    Approval covers one task, one file, one set of parameters. A re-run with any change is new.
-- **Guard every destructive path before deleting.** The job environment is stripped, so an
-   unset variable expands to EMPTY and `rd /s /q "%VAR%\sub"` can resolve to an unintended
+- **Guard every destructive path before deleting.** An unset variable expands to EMPTY in cmd,
+   so `rd /s /q "%VAR%\sub"` can resolve to an unintended
    target. Before ANY `rd /s /q`, `del /f /q`, or `format`-class command, the job must verify the
    path variable is non-empty AND the path exists, and abort with `COWORK_RESULT: FAIL` if not.
    Never build a deletion path from a variable that the job did not itself set to a literal.

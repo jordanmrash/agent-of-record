@@ -4,8 +4,9 @@ description: >-
   Routes file operations to the operator's Windows PC through the Local MCP Bridge instead of the
   session workspace or OneDrive. ALWAYS use the bridge tools — never artifact tools and never
   session output/ — when the user references a C:\ path or says "my PC", "my machine",
-  "locally", "on disk", "COPILOT_COWORK", or "my Downloads folder". It reaches only the
-  COPILOT_COWORK and Downloads folders. If it is genuinely not connected, say so and stop;
+  "locally", "on disk", "COPILOT_COWORK", or "my Downloads folder". It reaches four roots:
+  COPILOT_COWORK, Downloads, the OneDrive Cowork config folder and the agent-of-record
+  clone. If it is genuinely not connected, say so and stop;
   never fall back to the cloud silently.
   Do NOT use for commands (use command-bridge) or browser work (use playwright-skill), or when
   the user says "deliverable" or "artifact" — those route to output/.
@@ -35,7 +36,7 @@ Redundant when the host reads and writes files itself: Claude Cowork with a conn
 > continue**. Never silently edit a file to reinstate it.
 
 
-The operator has a local MCP filesystem bridge ("Local MCP Bridge") that reads and writes
+the operator has a local MCP filesystem bridge ("Local MCP Bridge") that reads and writes
 files on his actual Windows PC. This skill exists because these routing rules must
 apply by default, without him having to name the tools each time.
 
@@ -87,17 +88,24 @@ working in this area: `bridge-8932-large-write-corrupts-a-character`, `cowork-dr
 
 ## Allowed directories
 
-The bridge reaches **only** these two paths. Anything outside them is rejected:
+The bridge reaches **only** these four paths (defined in `Startup\fs-server.cmd` alone).
+Anything outside them is rejected:
 
 - `C:\Users\YOURUSER\Documents\COPILOT_COWORK`
 - `C:\Users\YOURUSER\Downloads`
-Platform counterpart: On macOS under Claude Cowork, use `aor-filesystem` over stdio with the roots configured by `Startup/posix/fs-server.sh`; no tunnel or bridge port is used.
+- `C:\Users\YOURUSER\OneDrive\Documents\Cowork` — the live
+  config store (skills, `cowork-memory/`, `copilot-instructions.md`); added 2026-08-24
+- `C:\Users\YOURUSER\Documents\agent-of-record` — the clone of the public repository;
+  added 2026-09-09. Read and diff it here; landing on `main` still goes through the
+  standing `aor-land.bat` (branch, gate, pull request) — never by writing into the tree
+  and committing.
+Platform counterpart: On macOS under Claude Cowork, use `aor-filesystem` over stdio with roots configured by `Startup/posix/fs-server.sh`; no tunnel or bridge port is used.
 
 Confirm with `list_allowed_directories` at the start of each file operation — not once
 per session. Under stateless MCP nothing is cached between calls, so a per-session check
 can go stale. The folder was renamed from `Cowork` on 2026-07-27; any older reference to
 `C:\Users\YOURUSER\Documents\Cowork` is stale.
-Platform counterpart: On macOS under Claude Cowork, use `aor-filesystem` over stdio with the roots configured by `Startup/posix/fs-server.sh`; no tunnel or bridge port is used.
+Platform counterpart: On macOS under Claude Cowork, use `aor-filesystem` over stdio with roots configured by `Startup/posix/fs-server.sh`; no tunnel or bridge port is used.
 
 ## Stateless behavior
 
@@ -133,7 +141,7 @@ Platform counterpart: On macOS under Claude Cowork, use `aor-filesystem` over st
    twice per the retry rule above, do not quietly substitute artifact tools or the cloud
    workspace. Say plainly: "The local filesystem bridge is not connected — I can't write
    to your PC right now." Then wait. Offer session `output/` only as an explicit choice
-   The operator accepts, never as an automatic substitution.
+   the operator accepts, never as an automatic substitution.
 
 3. **Report the path and verify the write.** After writing, state the exact absolute
    Windows path and read the file back with `read_text_file` to confirm it landed. Do not
@@ -155,24 +163,23 @@ Platform counterpart: On macOS under Claude Cowork, use `aor-filesystem` over st
 
 | Signal | Route |
 |---|---|
-| `C:\...` path, "my PC", "locally", "on disk", "COPILOT_COWORK", "my Downloads folder" | Local bridge |
+| `C:\...` path, "my PC", "locally", "on disk", "COPILOT_COWORK", "my Downloads folder", "the clone", "agent-of-record" | Local bridge |
 | "deliverable", "download", "artifact", "send me the file" | Session `output/` |
 | Ambiguous | Ask |
 
 ## When NOT to Use
 
-- The operator says "deliverable", "download", "artifact", or "send me the file" — route to
+- the operator says "deliverable", "download", "artifact", or "send me the file" — route to
   session `output/` instead.
-- The target is a Cowork skill, `cowork-memory/`, or `copilot-instructions.md` — those
-  live in OneDrive `Documents/Cowork` and are unreachable by the bridge. Use the OneDrive
-  tools or the `/mnt/user-config/` mount.
-- The path is outside the two allowed directories — the bridge rejects it. Say so rather
-  than writing somewhere else.
+- The path is outside the four allowed directories — the bridge rejects it. Say so rather
+  than writing somewhere else. (Skills, `cowork-memory/` and `copilot-instructions.md` ARE
+  reachable since 2026-08-24 through the OneDrive root: read them from the
+  `/mnt/user-config/` mount, write them through the bridge at the full local path.)
 - Deleting a file — the bridge exposes no delete tool. Tell the operator to remove it himself.
 - Browser automation — that is the Web Automation bridge (port 8931, `playwright-skill`).
 - Running a command, script, `.bat`, `.cmd` or `.ps1` — that is the Command Bridge
   (port 8933, `command-bridge`). Write the script here, then run it there.
-Platform counterpart: On macOS under Claude Cowork, use `aor-filesystem` over stdio with the roots configured by `Startup/posix/fs-server.sh`; no tunnel or bridge port is used.
+Platform counterpart: On macOS under Claude Cowork, use `aor-filesystem` over stdio with roots configured by `Startup/posix/fs-server.sh`; no tunnel or bridge port is used.
 
 ## Failure handling
 
@@ -180,7 +187,7 @@ Platform counterpart: On macOS under Claude Cowork, use `aor-filesystem` over st
 |---|---|---|
 | Bridge tools absent entirely | Connector not loaded this session | Say the bridge is not connected; stop |
 | Timeout / connection reset / 502 / 504 | Ordinary stateless-transport blip | Retry that one call once (verify first if it was a write) |
-| Same call fails twice | Tunnel or server actually down | Report disconnected; check ports 8931/8932/8933/8934 are running and set to PUBLIC On macOS under Claude Cowork, use `aor-filesystem` over stdio with the roots configured by `Startup/posix/fs-server.sh`; no tunnel or bridge port is used. |
+| Same call fails twice | Tunnel or server actually down | Report disconnected; check ports 8931/8932/8933 are running and set to PUBLIC On macOS under Claude Cowork, use `aor-filesystem` over stdio with roots configured by `Startup/posix/fs-server.sh`; no tunnel or bridge port is used. |
 | "Access denied" or path rejected | Target outside the allowed directories | Report the limit; do not reroute elsewhere |
 | Write reports success but read-back fails | Write did not land | Report the discrepancy; do not claim success |
 
@@ -209,7 +216,7 @@ These are **separate stores** and must not be confused:
 - **OneDrive `Documents/Cowork`** (Cowork's config store, NOT reachable by the bridge) —
   holds personal skills, `cowork-memory/`, and `copilot-instructions.md`. Reach it with
   the OneDrive tools or the `/mnt/user-config/` mount, never the bridge.
-Platform counterpart: On macOS under Claude Cowork, use `aor-filesystem` over stdio with the roots configured by `Startup/posix/fs-server.sh`; no tunnel or bridge port is used.
+Platform counterpart: On macOS under Claude Cowork, use `aor-filesystem` over stdio with roots configured by `Startup/posix/fs-server.sh`; no tunnel or bridge port is used.
 
 Writing a skill, memory file, or instructions change to the local PC folder has no effect
 on Cowork. Config belongs in OneDrive; working files belong on the PC.
@@ -217,19 +224,19 @@ on Cowork. Config belongs in OneDrive; working files belong on the PC.
 ## Bridge configuration
 
 Six files on the PC, all under `C:\Users\YOURUSER\Documents\COPILOT_COWORK\Startup\`:
-Platform counterpart: On macOS under Claude Cowork, use `aor-filesystem` over stdio with the roots configured by `Startup/posix/fs-server.sh`; no tunnel or bridge port is used.
+Platform counterpart: On macOS under Claude Cowork, use `aor-filesystem` over stdio with roots configured by `Startup/posix/fs-server.sh`; no tunnel or bridge port is used.
 
 | File | Role | Holds allowed directories? |
 |---|---|---|
-| `GO.bat` | One-click launcher. Opens VS Code at the `Startup\` folder, which auto-runs the tasks. | No On macOS under Claude Cowork, use `aor-filesystem` over stdio with the roots configured by `Startup/posix/fs-server.sh`; no tunnel or bridge port is used. |
-| `.vscode\tasks.json` | Starts the four supergateway bridges on folder open (exactly 4 tasks — the autorun watcher was removed 2026-08-21). Points `--stdio` at the four `.cmd` files. | **No** — paths are not here |
-| `fs-server.cmd` | Filesystem MCP server (port 8932). | **Yes** — the two trailing arguments On macOS under Claude Cowork, use `aor-filesystem` over stdio with the roots configured by `Startup/posix/fs-server.sh`; no tunnel or bridge port is used. |
-| `pw-server.cmd` | Playwright MCP server (port 8931). | **Yes** — `--output-dir` On macOS under Claude Cowork, use `aor-filesystem` over stdio with the roots configured by `Startup/posix/fs-server.sh`; no tunnel or bridge port is used. |
-| `exec-server.cmd` | Commands MCP server (port 8933, `mcp-server-commands`). | **Yes** — the `cd /d` working directory On macOS under Claude Cowork, use `aor-filesystem` over stdio with the roots configured by `Startup/posix/fs-server.sh`; no tunnel or bridge port is used. |
+| `GO.bat` | One-click launcher. Opens VS Code at the `Startup\` folder, which auto-runs the tasks. | No On macOS under Claude Cowork, use `aor-filesystem` over stdio with roots configured by `Startup/posix/fs-server.sh`; no tunnel or bridge port is used. |
+| `.vscode\tasks.json` | Starts the three supergateway bridges on folder open (exactly 3 tasks — the autorun watcher was removed 2026-08-21). Points `--stdio` at the three `.cmd` files. | **No** — paths are not here |
+| `fs-server.cmd` | Filesystem MCP server (port 8932). | **Yes** — the four trailing arguments (the only place the roots are defined; a change needs `CommandJobs\bridge-restart-8932.bat`, not a VS Code restart) On macOS under Claude Cowork, use `aor-filesystem` over stdio with roots configured by `Startup/posix/fs-server.sh`; no tunnel or bridge port is used. |
+| `pw-server.cmd` | Playwright MCP server (port 8931). | **Yes** — `--output-dir` On macOS under Claude Cowork, use `aor-filesystem` over stdio with roots configured by `Startup/posix/fs-server.sh`; no tunnel or bridge port is used. |
+| `exec-server.cmd` | Approved batch executor (port 8933, `CommandBridge\batch-exec-server.js` v1.3.0). | **Yes** — the `cd /d` working directory plus `COWORK_ROOT` / `COWORK_CONFIG_ROOT` (since 2026-09-09) On macOS under Claude Cowork, use `aor-filesystem` over stdio with roots configured by `Startup/posix/fs-server.sh`; no tunnel or bridge port is used. |
 | `AUTORUN.ps1` | Retired queue runner — **manual use by the operator only, never an agent fallback.** No longer auto-started. | **Yes** — the `$Root` variable |
 
 If the folder is moved or renamed, edit `fs-server.cmd`, `pw-server.cmd`, `exec-server.cmd`
-and `AUTORUN.ps1` only, then restart VS Code and set all four ports to PUBLIC again. Do not
+and `AUTORUN.ps1` only, then restart VS Code and set all three ports to PUBLIC again. Do not
 go looking in `tasks.json` for paths — it contains none.
 
 ### Stale launcher — do not use
@@ -238,13 +245,13 @@ go looking in `tasks.json` for paths — it contains none.
 starts Playwright directly on port 8931 without supergateway and without
 `--user-data-dir`, so the SSO profile is lost, and it opens VS Code at
 `PAD Cowork Project` rather than `Startup\`, so the tasks never fire.
-Platform counterpart: On macOS under Claude Cowork, use `aor-filesystem` over stdio with the roots configured by `Startup/posix/fs-server.sh`; no tunnel or bridge port is used.
+Platform counterpart: On macOS under Claude Cowork, use `aor-filesystem` over stdio with roots configured by `Startup/posix/fs-server.sh`; no tunnel or bridge port is used.
 
 It has been neutralized — it now sits at `COPILOT_COWORK\SS\` renamed to
 `START_COWORK_BRIDGE_NOINSTALL.bat.SS`, an extension Windows will not execute. If a file
 by that name ever reappears with a live `.bat` extension, it is the old launcher and
 should not be run. **`Startup\GO.bat` is the only correct launcher.**
-Platform counterpart: On macOS under Claude Cowork, use `aor-filesystem` over stdio with the roots configured by `Startup/posix/fs-server.sh`; no tunnel or bridge port is used.
+Platform counterpart: On macOS under Claude Cowork, use `aor-filesystem` over stdio with roots configured by `Startup/posix/fs-server.sh`; no tunnel or bridge port is used.
 
 ### Transport and browser state
 
@@ -260,7 +267,7 @@ single process, so the second would fail to launch.
 The transport being stateless is the goal; the **browser** being stateless is a bug.
 `pw-server.cmd` runs `--browser msedge --user-data-dir C:\Users\YOURUSER\pw-sso-profile`
 with no `--isolated`, so the SSO session survives across calls. Keep it that way.
-Platform counterpart: On macOS under Claude Cowork, use `aor-filesystem` over stdio with the roots configured by `Startup/posix/fs-server.sh`; no tunnel or bridge port is used.
+Platform counterpart: On macOS under Claude Cowork, use `aor-filesystem` over stdio with roots configured by `Startup/posix/fs-server.sh`; no tunnel or bridge port is used.
 
 ### `search_files` matches direct children only
 
@@ -290,10 +297,10 @@ fails twice in a row.
 
 ### Port visibility is the real failure
 
-Ports 8931, 8932, 8933 and 8934 must be set to PUBLIC in the VS Code Ports panel after every restart —
+Ports 8931, 8932 and 8933 must be set to PUBLIC in the VS Code Ports panel after every restart —
 this does not persist. That is the genuine "bridge is dead" cause, and it is distinct from
 a single intermittent call failure, which under stateless MCP is just a retry.
-Platform counterpart: On macOS under Claude Cowork, use `aor-filesystem` over stdio with the roots configured by `Startup/posix/fs-server.sh`; no tunnel or bridge port is used.
+Platform counterpart: On macOS under Claude Cowork, use `aor-filesystem` over stdio with roots configured by `Startup/posix/fs-server.sh`; no tunnel or bridge port is used.
 
 ### Connectors load at session start
 
@@ -302,7 +309,7 @@ is already running. Start the bridge first, then open a new session.
 
 ### The three connectors can hand files to each other
 
-The three local-machine bridges are scoped to `COPILOT_COWORK`, so the filesystem bridge is the shared
+All three bridges are scoped to `COPILOT_COWORK`, so the filesystem bridge is the shared
 handoff surface between them.
 
 - `pw-server.cmd`'s `--output-dir` points at
@@ -312,7 +319,7 @@ handoff surface between them.
 - `exec-server.cmd` sets its working directory to `COPILOT_COWORK`, so a command that
   redirects output to a relative path lands where this bridge can read it. Write a `.ps1`
   here, run it on 8933, then read the output file back here.
-Platform counterpart: On macOS under Claude Cowork, use `aor-filesystem` over stdio with the roots configured by `Startup/posix/fs-server.sh`; no tunnel or bridge port is used.
+Platform counterpart: On macOS under Claude Cowork, use `aor-filesystem` over stdio with roots configured by `Startup/posix/fs-server.sh`; no tunnel or bridge port is used.
 
 ### When the command bridge is down — there is NO fallback (authoritative)
 
@@ -320,7 +327,7 @@ If 8933 is unavailable, **stop and report the connection failure to the operator
 this bridge to route around it: never write a script to `COPILOT_COWORK\autorun\queue`,
 never invoke `AUTORUN.ps1`, and never substitute another execution runtime. Retry a single
 failed call once — the transport is stateless — then report and wait.
-Platform counterpart: On macOS under Claude Cowork, use `aor-filesystem` over stdio with the roots configured by `Startup/posix/fs-server.sh`; no tunnel or bridge port is used.
+Platform counterpart: On macOS under Claude Cowork, use `aor-filesystem` over stdio with roots configured by `Startup/posix/fs-server.sh`; no tunnel or bridge port is used.
 
 The autorun watcher task was removed from `Startup\.vscode\tasks.json` on 2026-08-21
 (commit 784dc9f) so the queue is no longer armed. `AUTORUN.ps1` stays on disk as a manual

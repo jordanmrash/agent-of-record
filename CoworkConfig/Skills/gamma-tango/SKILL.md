@@ -1,19 +1,19 @@
 ---
 name: gamma-tango
 description: |
-  The operator's session bookend command. When he types "gamma tango" (or "gt", "gamma tango
-  open", "gamma tango close", "gamma tango me", "bookend this", "open the session", "close the
-  session"), run the three-step routine in one pass: memory, lessons, git. On Copilot
-  those are the persistent-memory, self-improvement and git-bridge skills; on Claude
-  only self-improvement is a skill.
-  OPEN (start of a task): load standing context, scan cowork-lessons.md Pattern-Keys,
-  report the repo's git status as the baseline.
-  CLOSE (end of a task): log lessons learned, record what the next session needs, then
-  propose and run a git commit of what changed.
+  the operator's session bookend command. When he types "gamma tango" (or "gt", "gamma tango
+  open", "gamma tango close", "GT me", "bookend this", "open the session", "close the
+  session"), run the three-skill routine in one pass: git-bridge, persistent-memory,
+  self-improvement.
+  OPEN (start of a task): load the matching memory file, scan cowork-lessons.md
+  Pattern-Keys, and report the repo's current git status as the baseline.
+  CLOSE (end of a task): log any lessons learned, update the memory file, then propose
+  and run a git commit of what changed.
   If the phrase arrives with no mode word, infer OPEN when no work has been done yet in
   the session and CLOSE when it has; say which mode was chosen.
   Do NOT use for a plain git question ("show me the diff"), a plain memory request
-  ("save memory"), or a plain lesson request ("log that") — do those directly instead.
+  ("save memory"), or a plain lesson request ("log that") — route those to the single
+  owning skill instead.
 cowork:
   category: automation
   icon: PlayCircle
@@ -64,21 +64,18 @@ session that loads this skill; it does not reach one that never does.
 
 ## What this is
 
-One typed phrase — **`gamma tango`** — that fires three steps in a fixed order so a
+One typed phrase — **`gamma tango`** — that fires three skills in a fixed order so a
 work session is always opened with context and always closed with the record written.
 
 | Mode | Trigger | Order of operations |
 |---|---|---|
-| **OPEN** | "gamma tango", "gamma tango open", "gt open" | memory → self-improvement → git |
-| **CLOSE** | "gamma tango close", "gt close", "gamma tango out" | self-improvement → memory → git |
+| **OPEN** | "gamma tango", "gamma tango open", "gt open" | persistent-memory → self-improvement → git-bridge |
+| **CLOSE** | "gamma tango close", "gt close", "gamma tango out" | self-improvement → persistent-memory → git-bridge |
 
-Which skill owns each step depends on the product. Under **Copilot Cowork** all three
-are skills: `persistent-memory`, `self-improvement`, `git-bridge`. Under **Claude Cowork**
-only `self-improvement` is — `persistent-memory` and `git-bridge` were retired there on
-2026-09-15 because that host carries one memory shared with chat and runs git directly,
-through the approved executor where a job is warranted and with its own tools otherwise.
-The routine is the same either way; invoke the owning skill where one exists and follow
-its rules.
+This skill **delegates**; it does not reimplement. Each step is executed by invoking the
+owning skill (`persistent-memory`, `self-improvement`, `git-bridge`) and following that
+skill's own rules — including the command-bridge approval flow for anything that runs on
+the operator's PC.
 
 ## Mode selection
 
@@ -90,12 +87,10 @@ its rules.
 
 ## OPEN routine
 
-1. **Memory** — load standing context for the task at hand: who is involved, what was
-   decided before, what the constraints are. Under Copilot Cowork invoke
-   `persistent-memory`, which reads `cowork-memory/MEMORY-INDEX.md` and loads the focus-area
-   file; under Claude Cowork read the host's own memory, and `cowork-memory/` when the task
-   is about this repository. If the topic is not yet clear, load the index only and say you
-   will load the file once the topic lands. Do not invent a topic to justify a load.
+1. **Memory** — invoke `persistent-memory`. Read
+   `Documents/Cowork/cowork-memory/MEMORY-INDEX.md`, load the memory file(s) whose focus
+   area matches the task at hand. If the topic is not yet clear, load the index only and
+   say you will load the file once the topic lands. Do not invent a topic to justify a load.
 2. **Lessons** — invoke `self-improvement` and run the targeted lookup rather than
    reading the file. The log passed 73 entries and 115 KB, so "read the Pattern-Key
    lines" is no longer a cheap instruction and was measured being skipped three sessions
@@ -131,13 +126,12 @@ its rules.
    unrelated.** Open a full entry only when a rule applies and you need its mechanism.
    Name the rules applied in one short line. Silence means the lookup found nothing,
    never that it was skipped.
-3. **Git baseline** — with the rules from step 2 in hand, take a read-only `git status`
-   plus `git log --oneline -5` on the tooling root. Under Copilot Cowork on Windows that
-   is a `.bat` through the approved executor on `C:\Users\YOURUSER\Documents\COPILOT_COWORK`;
-   under Claude Cowork it is a `.sh` through `aor-batch-exec`, or the host's own tools on
-   the connected folder when no job is warranted. Report the branch, the working-tree
-   state, and the last commit — this is the baseline the CLOSE commit will be measured
-   against.
+3. **Git baseline** — with the bridge rules from step 2 in hand, invoke `git-bridge`
+   for a read-only `git status` (plus
+   `git log --oneline -5`) on `C:\Users\YOURUSER\Documents\COPILOT_COWORK`, run as the
+   standing `cowork-open-status.ps1` through the 8933 command bridge (PowerShell since
+   2026-12-02; `cowork-open-status.bat` is a wrapper for it). Report the branch, the working-tree state, and the
+   last commit — this is the baseline the CLOSE commit will be measured against.
 4. **Report** in four short lines: memory loaded, lessons applied, git baseline, ready.
 Platform counterpart: On macOS under Claude Cowork, the same step uses an approved `.sh` job through the `aor-batch-exec` stdio server; no Copilot connector id or bridge port is used.
 
@@ -174,12 +168,11 @@ Platform counterpart: On macOS under Claude Cowork, the same step uses an approv
    on, a stored memory proved wrong, or a better method was found for something
    recurring. Write the entry with both the FAILED and the WORKED approach. If there is
    nothing worth logging, say so — an empty log is a valid outcome, a skipped scan is not.
-2. **Memory third** — record what was decided, what changed, and what the next session
-   needs. Under Copilot Cowork invoke `persistent-memory` and update or create the
-   focus-area file; under Claude Cowork put durable facts about the operator or his work in the
-   host's own memory and facts about this repository in `cowork-memory/`. Lessons are
-   written before memory so the record can reference the new Pattern-Key.
-3. **Git fourth** — run git, with the rules from step 0 already in hand. **Before the commit job runs, prove step 0 actually happened:**
+2. **Memory third** — invoke `persistent-memory`. Update or create the focus-area memory
+   file with what was decided, what changed, and what the next session needs. Lessons are
+   written before memory so the memory file can reference the new Pattern-Key.
+3. **Git fourth** — invoke `git-bridge`, with the bridge rules from step 0 already
+   in hand. **Before the commit job runs, prove step 0 actually happened:**
 
    ```bash
    python /mnt/user-config/skills/self-improvement/scripts/lesson_gate.py verify \
@@ -191,11 +184,14 @@ Platform counterpart: On macOS under Claude Cowork, the same step uses an approv
    digest changed after the receipt was written. That is the whole point: an instruction
    to look something up can be skipped silently, a receipt cannot be faked by intending to
    have read it. Run it for `git` and for `bridge`. Then show `git status` first, and propose the commit
-   with the **exact message and file list**, wait for the operator's approval, then write and
-   run the commit job. Report the commit hash, files committed, and exit code. This repo
+   with the **exact message and file list**, wait for the operator's approval, then write
+   `CommandJobs\_commit-msg.txt` and run the standing `cowork-close.ps1` (or its `cowork-close.bat`
+   wrapper). Never a one-off named-path commit job unless the standing close cannot run,
+   and then say why. Report the commit hash, files committed, and exit code. This repo
    is local only and is never pushed.
 4. **Verify the log before calling it done.** The lessons step is not complete on
    assertion, it is complete on an exit code:
+On macOS the same step runs the matching `.sh` job through the POSIX executor (`Startup/posix/exec-server.sh`).
 
    ```bash
    python /mnt/user-config/skills/self-improvement/scripts/lesson_check.py \
@@ -247,9 +243,9 @@ empty `Rules:` line is a defect in the run, not a tidy result.
 
 ## When NOT to Use
 
-- A plain git request ("show me the diff", "roll that back") → just run git.
+- A plain git request ("show me the diff", "roll that back") → `git-bridge` alone.
 - A plain memory request ("save memory", "what do you remember about X") →
-  `persistent-memory` alone on Copilot; just read or write memory on Claude.
+  `persistent-memory` alone.
 - A plain lesson request ("log that", "show my lessons") → `self-improvement` alone.
 - Quick one-off questions that involve no work worth recording — do not bookend them.
 - Anything that needs a remote/GitHub operation — this repository has no remote.
