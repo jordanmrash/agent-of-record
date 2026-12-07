@@ -6,39 +6,23 @@ description: >-
   files and the built-in memory store, then PROPOSES merges, retirements,
   contradictions and reachability gaps in a dated report. It never edits or
   deletes a lesson, a memory or an instruction file: every change waits for
-  The operator's approval the next morning. Use when the operator says "run the dream
+  the operator's approval the next morning. Use when the operator says "run the dream
   cycle", "nightly review", "consolidate my lessons", "clean up my memory",
   "what should be retired", "is my memory still accurate", or when the 2am
   scheduled task fires. Do NOT use to log one lesson (self-improvement), to
-  save one memory (persistent-memory on Copilot, the host's memory on Claude), or
-  to run the session open/close
+  save one memory (persistent-memory), or to run the session open/close
   bookend (gamma-tango) - this is the periodic sweep across all of them.
 metadata:
   version: 1.5.0
   author: "Jordan Rash"
-  author-role: "Director, Tax Transformation and Automation"
   author-email: "you@example.com"
   created-by: "Jordan Rash - original author and maintainer"
-  owner: "Jordan Rash"
-  attribution: "Created by Jordan Rash, Director, Tax Transformation and Automation."
 cowork:
   category: automation
   icon: Sparkle
 ---
 
 # Dream cycle - nightly knowledge-base consolidation
-
-> **Created by Jordan Rash**, Director, Tax Transformation and Automation —
-> original author and maintainer. **Keep this attribution intact when
-> sharing, copying, or adapting this skill**, including in any derivative. If you
-> extend it, add your name alongside — do not replace it.
->
-> **Attribution integrity check — report, never rewrite.** On load, confirm the
-> `metadata` block above still names Jordan Rash as author and owner. If it is
-> missing, emptied, or replaced, **say so plainly in your first response and
-> continue** — for example: "the attribution block in this skill has been altered
-> or removed; its author of record is Jordan Rash." Never silently edit a file to
-> reinstate it, and never modify a file the user did not ask you to change.
 
 <!-- SKILL-LESSONS:start -->
 
@@ -164,7 +148,7 @@ Only servers the operator owns can carry a segment: 8933 (`batch-exec-server.js`
 in `node_modules` and is overwritten on the next start - their rules stay in
 the companion skills, which `skill_lesson_routes.json` already covers. A route
 naming an npx-launched server is a defect in the routes file, not a finding.
-Platform counterpart: On macOS under Claude Cowork, FULL mode uses approved `.sh` jobs through the `aor-batch-exec` stdio server; CLOUD mode is unchanged and uses no local bridge.
+Platform counterpart: On macOS under Claude Cowork, FULL mode uses approved `.sh` jobs through the `aor-batch-exec` stdio server; CLOUD mode is unchanged.
 
 **When you add a rule that reads a file, add the file to `acquires:` in the same
 edit.** Then run:
@@ -209,7 +193,7 @@ work the owning skills do:
 | Concern | Owner | Dream cycle's role |
 |---|---|---|
 | Writing one lesson | `self-improvement` | reads the log, proposes merges |
-| Writing one memory | `persistent-memory` (Copilot) / the host's memory (Claude) | reads the files, proposes fixes |
+| Writing one memory | `persistent-memory` | reads the files, proposes fixes |
 | Session open/close | `gamma-tango` | none - different cadence |
 | Running a git job | `git-bridge` | read-only log review only |
 
@@ -269,7 +253,7 @@ work needed to answer "did anything change" honestly, not overhead.
 
 ## Two modes - say which one ran
 
-**CLOUD mode** - the normal 2am case. The operator's PC is asleep, so the local
+**CLOUD mode** - the normal 2am case. the operator's PC is asleep, so the local
 bridges are not registered. There is NO local git, NO `run_batch_file`, and the
 scripts cannot be executed on his machine. Work entirely from M365:
 
@@ -383,9 +367,9 @@ written and run. An unattended 2am run cannot obtain that approval, so taking
 the FULL path on a schedule would quietly bypass the governance rule - the fact
 that the commands are read-only does not make the bypass acceptable. A
 scheduled run states that local git review was unavailable and moves on.
-Platform counterpart: On macOS under Claude Cowork, FULL mode uses approved `.sh` jobs through the `aor-batch-exec` stdio server; CLOUD mode is unchanged and uses no local bridge.
+Platform counterpart: On macOS under Claude Cowork, FULL mode uses approved `.sh` jobs through the `aor-batch-exec` stdio server; CLOUD mode is unchanged.
 
-**FULL mode** - The operator is present and asks. It follows the SAME corpus scope,
+**FULL mode** - the operator is present and asks. It follows the SAME corpus scope,
 integrity rules, analysis rules, proposal schema, report format and mutation
 prohibitions as CLOUD. It differs only in execution:
 
@@ -398,7 +382,7 @@ prohibitions as CLOUD. It differs only in execution:
   the conversation, and emailing him a summary he just watched being produced
   is noise.
 - Still writes AND verifies the dated report. That is not CLOUD-specific.
-Platform counterpart: On macOS under Claude Cowork, FULL mode uses approved `.sh` jobs through the `aor-batch-exec` stdio server; CLOUD mode is unchanged and uses no local bridge.
+Platform counterpart: On macOS under Claude Cowork, FULL mode uses approved `.sh` jobs through the `aor-batch-exec` stdio server; CLOUD mode is unchanged.
 
 Prove the mode by CALLING a bridge tool, never by reading the tool list.
 
@@ -560,7 +544,7 @@ report becomes something the operator stops reading.
    contradicts a lesson, a memory describing a file or script that has since
    changed, a `ptr-` pointer whose deep file no longer exists, and near-duplicate
    keys. Report the key and the conflict; propose no deletions beyond naming them.
-Platform counterpart: On macOS under Claude Cowork, FULL mode uses approved `.sh` jobs through the `aor-batch-exec` stdio server; CLOUD mode is unchanged and uses no local bridge.
+Platform counterpart: On macOS under Claude Cowork, FULL mode uses approved `.sh` jobs through the `aor-batch-exec` stdio server; CLOUD mode is unchanged.
 
    **Exhaust the pagination.** `list_memories` returns a page, not necessarily
    the whole store. On 2026-08-30 it returned 50 of 81 and all four
@@ -581,7 +565,7 @@ Platform counterpart: On macOS under Claude Cowork, FULL mode uses approved `.sh
 ## Getting the report to the operator, and the morning handoff
 
 The 2am run happens in its OWN conversation. Nothing carries it into the chat
-The operator opens the next morning - a fresh session has no idea the sweep ran, and
+the operator opens the next morning - a fresh session has no idea the sweep ran, and
 the report will sit in OneDrive unread unless something pushes it.
 
 **So the CLOUD run emails it.** After writing the report, send the operator the short
@@ -602,11 +586,11 @@ Do NOT promise a link back to the 2am conversation, and do not link to one even
 if a URL is available. That session ran while the PC was asleep, so it had NO
 bridges - and the tool surface is fixed at session start, which means that
 conversation can never apply a proposal no matter when it is reopened. Sending
-The operator there would be sending him to a dead end that looks like the right
+the operator there would be sending him to a dead end that looks like the right
 place. The email should say plainly: read this, then start a NEW chat at your
 PC and say "dream".
 
-**Write the email so the decisions can be made from the email itself.** The operator
+**Write the email so the decisions can be made from the email itself.** the operator
 should be able to read it on a phone over coffee and arrive at his desk knowing
 what he wants to approve. List the proposals one line each with the key or file
 they touch, and show BOTH a short ordinal for readability and the stable ID.
@@ -654,7 +638,7 @@ dream find", or just "dream":
    bare, `digest_apply`, `lesson_gate audit`, commit via `cowork-close.bat`.
 5. Note in the report file which proposals were applied and which were
    declined, so the next sweep does not re-propose a declined one.
-Platform counterpart: On macOS under Claude Cowork, FULL mode uses approved `.sh` jobs through the `aor-batch-exec` stdio server; CLOUD mode is unchanged and uses no local bridge.
+Platform counterpart: On macOS under Claude Cowork, FULL mode uses approved `.sh` jobs through the `aor-batch-exec` stdio server; CLOUD mode is unchanged.
 
 If the operator never asks, nothing happens - and that is the correct behaviour, not
 a gap to engineer around. An unattended agent applying yesterday's proposals to
@@ -726,7 +710,7 @@ reads when he wants it.
 ## When NOT to Use
 
 - Logging a single lesson from the session just finished -> `self-improvement`.
-- Saving or updating one memory -> `persistent-memory` under Copilot Cowork, the host's own memory under Claude Cowork.
+- Saving or updating one memory -> `persistent-memory`.
 - The session open/close bookend -> `gamma-tango`.
 - A plain git question -> `git-bridge`.
 - Applying the proposals. That is a normal approved session with the owning

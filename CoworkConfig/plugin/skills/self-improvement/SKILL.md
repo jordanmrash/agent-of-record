@@ -10,8 +10,7 @@ description: |
   "don't do that again", or "have we hit this before"; after an approach fails in a
   non-obvious way, a stored memory proves wrong, or he corrects a belief acted on; and when
   creating any new skill.
-  Do NOT use for durable topic context or standing preferences (those go to
-  `persistent-memory` under Copilot Cowork, the host's own memory under Claude Cowork),
+  Do NOT use for durable topic context or standing preferences (that is persistent-memory),
   transient noise, user performance judgments, or secrets.
 cowork:
   category: productivity
@@ -111,7 +110,7 @@ honest users.
 
 This is **not** a runtime learning loop. It changes no model, no weights, and no
 platform behavior. It is an instruction that a session chooses to follow, in the
-same way the memory directive is — that directive was observed firing
+same way the persistent-memory directive is — that directive was observed firing
 unprompted on 2026-08-18, which is evidence it works, not a guarantee.
 
 It observes **only what happens inside a Cowork session**. A job that fails on the
@@ -269,6 +268,7 @@ It cross-examines the file against the rules this document states in prose:
 | `duplicate_key` | The same Pattern-Key used twice |
 | `misfiled_contradiction` | `Trigger: contradiction` sitting outside the Contradictions section |
 | `misfiled_unknown` | `Worked: UNKNOWN` sitting outside Open questions |
+| `misfiled_failure` | A resolved entry under Open questions, or a non-contradiction under Contradictions - what appending at the end of the file produces. Added 2026-09-08 after 11 such entries had passed clean |
 | `missing_field` | An entry missing Failed, Why, Worked, Evidence, Date or Trigger |
 | `section_order` | Contradictions ahead of Failures, which is what misfiled 21 entries |
 | `evidence_unlabelled` | An Evidence line that does not say measured or inferred |
@@ -299,7 +299,7 @@ Wrong memories cost more than missing ones: a session acts on them confidently.
 1. **Correct the source first** — edit the wrong memory file, memory entry, or lessons
    entry. Never leave true and false versions coexisting.
 2. **Then log** a `contradiction` entry naming the corrected item.
-3. **Say so in chat**, plainly: "correcting what I had on file." The operator may still be
+3. **Say so in chat**, plainly: "correcting what I had on file." the operator may still be
    carrying the wrong version in his head; a silent file edit does not reach him.
 
 **When the wrong belief IS an entry in this file** (self-contradiction), steps 1 and 2
@@ -321,7 +321,7 @@ fixing only the file leaves the confident wrong version in play.
 | Index | `Documents/Cowork/cowork-memory/MEMORY-INDEX.md` | Must carry a `cowork-lessons` row |
 
 The lessons file deliberately lives **inside the memory folder** and is registered in
-`MEMORY-INDEX.md`. That is the integration: the repository's memory tree already carries
+`MEMORY-INDEX.md`. That is the integration: the persistent-memory skill already reads
 that index at the start of substantive work, so lessons ride an auto-load path that was
 observed firing once, on 2026-08-18. That is a precedent, not a guarantee — so treat
 the scan above as your obligation, not something the index does for you. If
@@ -334,13 +334,13 @@ and becomes decoration.
 | Operation | How |
 |-----------|-----|
 | **Read** | The OneDrive tree is mounted read-only in the session at `/mnt/user-config/` — read `cowork-memory/cowork-lessons.md` there directly. No download needed. |
-| **Write** | PREFERRED (2026-08-24 on) — write it where the corpus lives, with the host's file tool: under Copilot Cowork on Windows the filesystem bridge at `OneDrive\Documents\Cowork\cowork-memory\`; under Claude Cowork on Windows or macOS the connected folder's own file tools at `<config root>/cowork-memory/`. Use an in-place edit for entry edits so the file is never rewritten wholesale. The repo sync sees it the same session. FALLBACK, only when the bridge is down — stage under `working/`, publish with `sharepoint_onedrive-UploadFileContent(drive_id, file_name, source_workspace_path, parent_path, conflict_behavior="replace")` (`drive_id` from `GetDefaultDrive`; `conflict_behavior` matters because the tool defaults to `fail`), then **re-list and confirm size and modified time changed**. That write lands cloud-side and will NOT reach the PC or the repo for many minutes. |
+| **Write** | PREFERRED (2026-08-24 on) — write it on the PC through the 8932 bridge under `OneDrive\Documents\Cowork\cowork-memory\`, using `edit_file` for in-place entry edits so the file is never rewritten wholesale. The repo sync sees it the same session. FALLBACK, only when the bridge is down — stage under `working/`, publish with `sharepoint_onedrive-UploadFileContent(drive_id, file_name, source_workspace_path, parent_path, conflict_behavior="replace")` (`drive_id` from `GetDefaultDrive`; `conflict_behavior` matters because the tool defaults to `fail`), then **re-list and confirm size and modified time changed**. That write lands cloud-side and will NOT reach the PC or the repo for many minutes. On macOS under Claude Cowork, use `.sh` jobs through `aor-batch-exec` and the connected folder's file tools; the corpus lives at `<config root>/cowork-memory/`. |
 
 Writing to the session's user surface returns `ok: true` and does **not** reach
 OneDrive — it only updates the container mirror. This was measured on 2026-08-18.
-On a Windows PC the same folder is `%USERPROFILE%\OneDrive\Documents\Cowork\`; under Claude
-Cowork it is `<config root>` - the in-repo `CoworkConfig/`, on a Mac typically under
-`~/agent-of-record`.
+On the PC, the same folder is
+`C:\Users\YOURUSER\OneDrive\Documents\Cowork\`.
+Platform counterpart: On macOS under Claude Cowork, use `.sh` jobs through `aor-batch-exec` and the connected folder's file tools; the corpus lives at `<config root>/cowork-memory/`.
 
 ## Capture triggers
 
@@ -349,7 +349,7 @@ An event must pass **the gate** above *and* match a row here.
 | Trigger | Fires when | Record |
 |---------|-----------|--------|
 | `failure` | A tool, bridge call, or batch job fails **and the fix was non-obvious, or the same failure could plausibly recur** | The exact call/arguments, the error, what succeeded instead |
-| `correction` | The operator corrects **a belief you acted on** — not a standing preference | What you believed, what is true, how the belief formed |
+| `correction` | the operator corrects **a belief you acted on** — not a standing preference | What you believed, what is true, how the belief formed |
 | `contradiction` | Evidence disproves something already stored | The wrong entry's key, the evidence, the correction |
 | `false-success` | A verification step reveals a reported success was false | What claimed success, how the check caught it |
 | `better-approach` | A materially better method is found for something **recurring** | The old way, the new way, why the new one wins |
@@ -361,7 +361,7 @@ in this order: `contradiction` > `false-success` > `correction` > `failure` >
 so the section an entry lands in stays predictable across sessions.
 
 **Standing preferences are not corrections.** "Actually, always use my work address"
-is a policy about how the operator wants things done — it goes to `persistent-memory` under Copilot Cowork, the host's own memory under Claude Cowork. A
+is a policy about how the operator wants things done — it goes to persistent-memory. A
 correction is about a *belief you acted on being wrong*. The word "actually" is not
 the test; the substance is.
 
@@ -389,10 +389,11 @@ prose. If it takes more than one line, it belongs in Phase 2.
 
 ```
 [2026-08-24T14:02Z] bridge call failed
-call: run_batch_file bridge-health.bat   (bridge-health.sh on macOS)
+call: run_batch_file bridge-health.bat
 err:  "connection lapsed" — exit 1
 next: re-called same args in a new turn -> exit 0, no restart
 ```
+Platform counterpart: On macOS under Claude Cowork, use `.sh` jobs through `aor-batch-exec` and the connected folder's file tools; the corpus lives at `<config root>/cowork-memory/`.
 
 ### Phase 2 — REFLECT (separate agent, fresh context, after the work)
 
@@ -469,7 +470,7 @@ happens to scan the file, when it should be loading unconditionally.
 
 | Target | Use for | Example |
 |---|---|---|
-| `Documents/Cowork/copilot-instructions.md` | Behaviour that must hold no matter which skill is driving | "there is no fallback when the executor is down" |
+| `Documents/Cowork/copilot-instructions.md` | Behaviour that must hold no matter which skill is driving | "there is no fallback when 8933 is down" On macOS under Claude Cowork, use `.sh` jobs through `aor-batch-exec` and the connected folder's file tools; the corpus lives at `<config root>/cowork-memory/`. |
 | The owning `SKILL.md` | A procedure or trap specific to one subsystem | the CRLF normalizer step before running a job |
 | A memory file in `cowork-memory/` | Durable topic context, not a rule | measured drop rates, folder layout |
 | **A new skill** | A whole repeatable procedure, not a single rule | a fixed multi-step routine run often enough to name |
@@ -565,31 +566,27 @@ This overrides "exact args/commands".
 These restate lessons entries for speed. **The lessons entry is authoritative** — if
 this block and an entry disagree, the entry wins, and this block is the thing to fix.
 
-- Job scripts live under `CommandJobs` in the tooling root - `.bat`/`.cmd` on Windows, `.sh`
-  on macOS; the executor takes a path **relative to that folder**, in a parameter named `file`.
-- Line endings are the executor's problem since 1.3.0 (2026-09-09): an LF-only `.bat`/`.cmd`
-  is rewritten to CRLF before it runs and the result reports `line_endings`; a `.sh` on
-  macOS is LF as written. Read that field instead of running a fix job first.
+- Batch jobs live in `C:\Users\YOURUSER\Documents\COPILOT_COWORK\CommandJobs\`; the
+  batch bridge takes a path **relative to that folder**, in a parameter named `file`.
+- After writing any `.bat` through the filesystem bridge, run
+  `2026-08-18-fix-crlf-all.bat` (same folder) and read its report to confirm your file
+  was normalized — bridge-written files arrive LF-only and cmd fails silently on them.
 - Job output convention: `COPILOT_COWORK\Outputs\YYYY-MM-DD - Title\`.
-- The executor's working directory is `CommandJobs` on both platforms. Every job starts by
-  changing into the tooling root: `cd /d "%COWORK_ROOT%"` in a `.bat`, `cd "$COWORK_ROOT"`
-  in a `.sh`. Since 1.3.0 the job gets a complete user environment; the stripped-variables
-  and missing-user-PATH traps are history.
-- Under Copilot Cowork the filesystem bridge's writes are approval-gated: send them ONE per
-  tool block, because a second write batched beside the first is auto-denied while that
-  approval is pending — the error names the pending approval, so it reads like a refusal
-  rather than a queue. Under Claude Cowork on Windows or macOS the connected folder's file
-  tools carry no such gate.
-- On the Windows hosted route the two `Documents` roots are genuinely different: the tooling
-  root `%USERPROFILE%\Documents\COPILOT_COWORK` is local and the Cowork config lives under
-  `OneDrive\Documents`. Under Claude Cowork on either platform there is one tree - the clone,
-  on a Mac typically `~/agent-of-record` - unless `COWORK_CONFIG_ROOT` moves the corpus.
+- 8933 does NOT inherit a working directory. Every job starts with `cd /d <repo>`.
+  PATH is intact and bare `powershell.exe` / `git` / `python` resolve; only
+  user-profile variables like `%LOCALAPPDATA%` expand to nothing.
+- Send approval-gated 8932 writes ONE per tool block. A second write batched beside
+  the first is auto-denied while that approval is still pending — the error names the
+  pending approval, so it reads like a refusal rather than a queue.
+- The two `Documents` roots are genuinely different: `C:\Users\YOURUSER\Documents\COPILOT_COWORK`
+  is local, the Cowork config lives under `OneDrive\Documents`.
   Both were resolved by a running job on 2026-08-18 — do not assume Known Folder Move
   has merged them, and re-probe rather than hand-editing either path.
 - The filesystem bridge reaches THREE roots as of 2026-08-24 (commit `a6297b6`):
   `COPILOT_COWORK`, `Downloads`, and the OneDrive Cowork folder. Any wording that calls
   the OneDrive folder unreachable is stale. READ it from the `/mnt/user-config/` mount;
   WRITE it through the bridge at its full local path.
+Platform counterpart: On macOS under Claude Cowork, use `.sh` jobs through `aor-batch-exec` and the connected folder's file tools; the corpus lives at `<config root>/cowork-memory/`.
 
 ## Maintenance
 
@@ -629,7 +626,7 @@ on it. Handle these explicitly rather than skipping the step:
 ## When NOT to Use
 
 - **Durable topic context or a standing preference** ("always use my work address") →
-  `persistent-memory` under Copilot Cowork, the host's own memory under Claude Cowork, even when it arrives phrased as a correction.
+  `persistent-memory`, even when it arrives phrased as a correction.
 - **A one-off fact, a raw transcript, or a passing observation** — nothing recurs, nothing
   to log.
 - **Transient noise that resolved itself** — a retried call that then worked is not a lesson
@@ -645,7 +642,7 @@ on it. Handle these explicitly rather than skipping the step:
 - Client-confidential detail beyond the minimum needed to state the lesson
 - Judgments about people's performance or competence
 - Transient noise with no reusable rule ("the network blipped")
-- Standing preferences and durable topic context — those belong in `persistent-memory` under Copilot Cowork, the host's own memory under Claude Cowork
+- Standing preferences and durable topic context — those belong in persistent-memory
 
 
 ## Guardrails
@@ -678,7 +675,7 @@ on it. Handle these explicitly rather than skipping the step:
 
 | Skill | Owns |
 |-------|------|
-| `persistent-memory` (Copilot) / the host's memory (Claude) | Durable topic context, standing preferences, judgment — the narrative |
+| `persistent-memory` | Durable topic context, standing preferences, judgment — the narrative |
 | `self-improvement` | Behavioral corrections — what not to do, and what to do instead |
 | `git-bridge` | File-level history of `COPILOT_COWORK` — the facts |
 

@@ -6,6 +6,9 @@ entry summarizes a release.
 
 ## Unreleased
 
+- **Published Cowork skills refreshed from the operating copies.** 10 skills (command-bridge, dream-cycle, gamma-tango, git-bridge, local-file-bridge, not-a-robot, persistent-memory, playwright-skill, self-improvement, skill-menu),
+  neutralised for publication; Windows-only steps in command-bridge and gamma-tango now name their macOS counterpart.
+
 - **The published lessons corpus is current with the operating copy.** `CoworkConfig/cowork-memory/cowork-lessons.md`
   goes from 120 to 188 entries, the operating corpus as of 2026-12-03, neutralised for publication as before
   and, new in this sync, with tunnel addresses, tunnel and app identifiers and GUIDs replaced by placeholders. Every

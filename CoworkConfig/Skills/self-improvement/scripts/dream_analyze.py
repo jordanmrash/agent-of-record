@@ -76,7 +76,7 @@ PREFIX_SURFACE = {
     'promotion': 'memory',
     'verifier': 'claims', 'prestage': 'claims', 'agent': 'claims',
     'recommend': 'claims', 'guard': 'claims', 'diagnosis': 'claims',
-    'quarantine': 'git', 'cowork': 'git',
+    'quarantine': 'git', 'cowork-close': 'git',
 }
 CONTENT_SURFACE = [
     ("bridge", r"\bbridge|\bprobe\b|tunnel|893[123]"),
