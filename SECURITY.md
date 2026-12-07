@@ -15,12 +15,18 @@ stdio processes and there is no tunnel:
   `Startup/CommandBridge/README.txt` (canonical-path containment, no
   arguments, fixed timeout, one concurrent job, no elevation, per-run logs).
 - **8934 Power Automate bridge** - delegated user auth with a cached refresh
-  token stored outside the repository. Environments are refused until
+  token. The cache is plain JSON in the user's local application-data
+  folder, outside the repository. It is not encrypted at rest; the only
+  protection is the operating system's file permissions on the account
+  profile. Revoke it by deleting the cache file and signing the account out
+  of its sessions; its lifetime follows the tenant's token policy. Environments are refused until
   allow-listed; production is flagged explicitly; deletion needs a separate
   opt-in plus a name confirmation; every mutating attempt is audited.
 
 A dev-tunnel hostname is a live ingress to the machine, not merely an
-identifier of it. It is never committed here; if one ever appears in a
+identifier of it. On the Copilot Cowork route the tunnel ports are
+anonymous: the hostname is the only credential, and anyone holding it
+reaches the bridges with the signed-in user's privileges. It is never committed here; if one ever appears in a
 published tree, treat it as an incident: rotate the tunnel, then remove the
 value in a follow-up commit and, because a commit does not unpublish what an
 earlier one exposed, rotate anything else the history now reveals.
